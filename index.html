@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Steam Deck 工具箱 — 安装引导</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部标题区 -->
+    <header class="header">
+      <h1>🔧 Steam Deck 工具箱</h1>
+      <p class="subtitle">免费开源的 Steam Deck 增强工具集</p>
+      <p class="version">v1.0 · GPL-3.0</p>
+    </header>
+
+    <!-- 功能简介 -->
+    <section class="features">
+      <div class="feature-item">
+        <span class="feature-icon">🔑</span>
+        <span>一键改密码</span>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">📦</span>
+        <span>一键装 Decky</span>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">📊</span>
+        <span>系统信息</span>
+      </div>
+      <div class="feature-item">
+        <span class="feature-icon">🛒</span>
+        <span>Steam 修复</span>
+      </div>
+    </section>
+
+    <!-- 安装步骤 -->
+    <section class="steps">
+      <h2>📦 3 步安装</h2>
+
+      <!-- 步骤 1 -->
+      <div class="step">
+        <div class="step-number">1</div>
+        <div class="step-content">
+          <h3>切换到桌面模式</h3>
+          <p>按住电源键 → 选择「切换到桌面」</p>
+          <img src="https://via.placeholder.com/400x120/2a475e/66c0f4?text=Steam+Button+%E2%86%92+Power+%E2%86%92+Desktop" alt="切换桌面模式" loading="lazy">
+        </div>
+      </div>
+
+      <!-- 步骤 2 -->
+      <div class="step">
+        <div class="step-number">2</div>
+        <div class="step-content">
+          <h3>下载安装包</h3>
+          <p>点击下方按钮下载最新版本安装包</p>
+          <a href="https://github.com/your-repo/SteamdeckAPP/releases/latest" class="download-btn" target="_blank" rel="noopener">
+            ⬇️ 下载最新版本
+          </a>
+        </div>
+      </div>
+
+      <!-- 步骤 3 -->
+      <div class="step">
+        <div class="step-number">3</div>
+        <div class="step-content">
+          <h3>安装并使用</h3>
+          <p>解压安装包到 Decky 插件目录，或使用一键安装脚本：</p>
+          <div class="code-block">
+            <code>sh install.sh</code>
+          </div>
+          <p>安装完成后切回游戏模式，在 Decky 中即可看到工具箱</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 一键安装脚本 -->
+    <section class="quick-install">
+      <h2>⚡ 一键安装（进阶）</h2>
+      <p>在桌面模式终端中运行以下命令，自动完成安装：</p>
+      <div class="code-block">
+        <code>sh -c "$(curl -fsSL https://raw.githubusercontent.com/your-repo/SteamdeckAPP/main/install-guide/install.sh)"</code>
+      </div>
+    </section>
+
+    <!-- 扫码安装 -->
+    <section class="qr-section">
+      <h2>📱 手机扫码安装</h2>
+      <p>用手机扫描下方二维码，在手机上查看安装教程</p>
+      <div class="qr-placeholder">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=https://your-repo.github.io/SteamdeckAPP/" alt="安装教程二维码" loading="lazy">
+      </div>
+    </section>
+
+    <!-- 常见问题 -->
+    <section class="faq">
+      <h2>❓ 常见问题</h2>
+      <details>
+        <summary>需要先安装 Decky Loader 吗？</summary>
+        <p>是的，本工具箱是 Decky Loader 插件。如果还没安装 Decky，可以在工具箱内一键安装，或访问 <a href="https://github.com/SteamDeckHomebrew/decky-loader" target="_blank" rel="noopener">Decky Loader 官方页面</a>。</p>
+      </details>
+      <details>
+        <summary>安装后在哪里找到工具箱？</summary>
+        <p>安装完成后，切回游戏模式，按快捷键打开 Decky 菜单（通常为 ≡ 按键），在插件列表中即可看到「Steam Deck 工具箱」。</p>
+      </details>
+      <details>
+        <summary>修改密码安全吗？</summary>
+        <p>安全。密码通过系统命令 chpasswd 修改，不会记录在日志中，传输过程也不经过网络。</p>
+      </details>
+      <details>
+        <summary>这个工具免费吗？</summary>
+        <p>完全免费开源，基于 GPL-3.0 协议，代码托管在 GitHub 上，欢迎社区贡献。</p>
+      </details>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+      <p>
+        <a href="https://github.com/your-repo/SteamdeckAPP" target="_blank" rel="noopener">GitHub 仓库</a>
+        ·
+        <a href="https://github.com/your-repo/SteamdeckAPP/issues" target="_blank" rel="noopener">问题反馈</a>
+        ·
+        <a href="https://github.com/your-repo/SteamdeckAPP/blob/main/LICENSE" target="_blank" rel="noopener">GPL-3.0 协议</a>
+      </p>
+      <p class="copyright">© 2025 Steam Deck 工具箱贡献者</p>
+    </footer>
+  </div>
+</body>
+</html>
