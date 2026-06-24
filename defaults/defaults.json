@@ -1,0 +1,17 @@
+{
+  "refresh_interval": 5,
+  "modules": {
+    "system_info": {
+      "enabled": true
+    },
+    "password_manager": {
+      "enabled": true
+    },
+    "decky_installer": {
+      "enabled": true
+    },
+    "steam_repair": {
+      "enabled": true
+    }
+  }
+}

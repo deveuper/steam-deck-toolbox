@@ -1,0 +1,226 @@
+%% Steam Deck 工具箱 - 时序图
+%% 包含 3 个核心功能的调用流程
+
+%% ===== 时序图 1: 一键修改密码 (P0-1) =====
+sequenceDiagram
+    actor User as 用户
+    participant FE as 前端 (PasswordPage)
+    participant API as @decky/api (call)
+    participant BE as 后端 (Plugin)
+    participant PM as PasswordManager
+    participant CE as CommandExecutor
+    participant OS as SteamOS (chpasswd)
+
+    User->>FE: 输入新密码 + 确认密码
+    FE->>FE: 前端校验（非空/一致/长度≥4）
+    alt 校验失败
+        FE-->>User: 显示校验错误提示
+    else 校验通过
+        FE->>FE: 弹出 ConfirmDialog 二次确认
+        User->>FE: 确认修改
+        FE->>API: call("change_password", new_password)
+        API->>BE: change_password(new_password)
+        BE->>PM: change_password(new_password)
+        PM->>PM: _validate_password(password)
+        alt 密码校验失败
+            PM-->>BE: {success: False, error_code: "PASSWORD_TOO_SHORT"}
+            BE-->>FE: OperationResult(失败)
+            FE-->>User: "密码长度至少需要 4 个字符"
+        else 密码校验通过
+            PM->>CE: execute_with_sudo("echo 'deck:pwd' | chpasswd")
+            CE->>OS: sudo chpasswd
+            alt 命令执行成功
+                OS-->>CE: return_code=0
+                CE-->>PM: CommandResult(success=True)
+                PM->>PM: logger.info("[PasswordManager] 修改密码 → 成功")
+                PM-->>BE: {success: True, message: "密码修改成功"}
+            else 命令执行失败
+                OS-->>CE: return_code=1
+                CE-->>PM: CommandResult(success=False, stderr=...)
+                PM->>PM: logger.error("[PasswordManager] 修改密码 → 失败")
+                PM-->>BE: {success: False, error_code: "COMMAND_FAILED"}
+            end
+            BE-->>API: 返回 OperationResult
+            API-->>FE: OperationResult
+            alt 成功
+                FE-->>User: 显示"密码修改成功" + 自动返回首页
+            else 失败
+                FE-->>User: 显示友好错误提示
+            end
+        end
+    end
+
+%% ===== 时序图 2: 一键安装 Decky Loader (P0-2) =====
+sequenceDiagram
+    actor User as 用户
+    participant FE as 前端 (DeckyInstallPage)
+    participant API as @decky/api (call)
+    participant BE as 后端 (Plugin)
+    participant DI as DeckyInstaller
+    participant CE as CommandExecutor
+    participant OS as SteamOS
+    participant GH as GitHub (安装脚本)
+
+    Note over FE: 页面加载时先检测安装状态
+    User->>FE: 进入 Decky 安装页
+    FE->>API: call("check_decky_installed")
+    API->>BE: check_decky_installed()
+    BE->>DI: check_installed()
+    DI->>CE: execute("systemctl is-active plugin_loader")
+    CE->>OS: systemctl is-active plugin_loader
+    OS-->>CE: return_code=0(active) 或 3(inactive)
+    CE-->>DI: CommandResult
+    alt 已安装
+        DI->>CE: execute("pacman -Q decky-loader")
+        CE->>OS: pacman -Q decky-loader
+        OS-->>CE: 版本号输出
+        CE-->>DI: CommandResult(stdout=版本号)
+        DI-->>BE: {installed: True, version: "x.x.x"}
+    else 未安装
+        DI-->>BE: {installed: False}
+    end
+    BE-->>API: DeckyStatus
+    API-->>FE: DeckyStatus
+
+    alt 已安装
+        FE-->>User: 显示"已安装"状态卡片 + 版本号
+    else 未安装
+        FE-->>User: 显示"未安装" + 安装按钮
+        User->>FE: 点击"安装 Decky Loader"
+        FE->>FE: 弹出 ConfirmDialog
+        User->>FE: 确认安装
+        FE->>FE: 显示 ProgressBar (loading)
+        FE->>API: call("install_decky")
+        API->>BE: install_decky()
+        BE->>DI: install()
+        DI->>DI: logger.info("[DeckyInstaller] 开始安装 Decky Loader")
+        DI->>CE: execute_with_sudo(install_cmd, timeout=120)
+        CE->>OS: curl -L https://github.com/.../prerelease.sh | sudo sh
+        OS->>GH: GET 安装脚本
+        GH-->>OS: 返回脚本内容
+        OS->>OS: 执行安装脚本 (下载/解压/注册服务)
+        alt 安装成功
+            OS-->>CE: return_code=0
+            CE-->>DI: CommandResult(success=True)
+            DI-->>BE: {success: True, message: "Decky Loader 安装成功，请重启 Steam Deck"}
+        else 安装失败
+            OS-->>CE: return_code=1
+            CE-->>DI: CommandResult(success=False, stderr=...)
+            DI-->>BE: {success: False, error_code: "COMMAND_FAILED"}
+        end
+        BE-->>API: OperationResult
+        API-->>FE: OperationResult
+        FE-->>User: 显示安装结果 + 重启引导
+    end
+
+%% ===== 时序图 3: 系统信息采集 (P0-3) =====
+sequenceDiagram
+    actor User as 用户
+    participant FE as 前端 (SystemInfoPage)
+    participant Hook as useSystemInfo Hook
+    participant API as @decky/api (call)
+    participant BE as 后端 (Plugin)
+    participant SI as SystemInfoCollector
+    participant CE as CommandExecutor
+    participant OS as SteamOS
+
+    User->>FE: 进入系统信息页
+    FE->>Hook: useSystemInfo() 初始化
+    Hook->>Hook: useEffect 启动轮询 (每5秒)
+    
+    loop 每 5 秒自动刷新
+        Hook->>API: call("get_system_info")
+        API->>BE: get_system_info()
+        BE->>SI: collect()
+        
+        par 并行采集 CPU 信息
+            SI->>CE: execute("lscpu | grep 'Model name'")
+            CE->>OS: lscpu
+            OS-->>CE: CPU 型号
+            SI->>CE: execute("top -bn1 | grep 'Cpu(s)'")
+            CE->>OS: top
+            OS-->>CE: CPU 使用率
+            SI->>CE: execute("cat /sys/class/hwmon/.../temp1_input")
+            CE->>OS: 读取温度传感器
+            OS-->>CE: CPU 温度
+        and 并行采集内存信息
+            SI->>CE: execute("free -m")
+            CE->>OS: free -m
+            OS-->>CE: 内存总量/已用
+        and 并行采集存储信息
+            SI->>CE: execute("df -h /home")
+            CE->>OS: df -h /home
+            OS-->>CE: 存储容量/已用
+        and 并行采集电池信息
+            SI->>CE: execute("cat /sys/class/power_supply/BAT0/capacity")
+            CE->>OS: 读取电量
+            OS-->>CE: 电池百分比
+            SI->>CE: execute("cat /sys/class/power_supply/BAT0/status")
+            CE->>OS: 读取充电状态
+            OS-->>CE: 充电/放电
+        and 并行采集系统版本
+            SI->>CE: execute("cat /etc/os-release | grep VERSION_ID")
+            CE->>OS: cat /etc/os-release
+            OS-->>CE: SteamOS 版本
+            SI->>CE: execute("uname -r")
+            CE->>OS: uname -r
+            OS-->>CE: 内核版本
+        end
+        
+        SI->>SI: 解析输出 + 组装 SystemInfo dict
+        SI-->>BE: SystemInfo
+        BE-->>API: 返回 SystemInfo
+        API-->>Hook: SystemInfo
+        Hook->>FE: setState 更新数据
+        FE->>FE: 重渲染 InfoCard 组件
+        FE-->>User: 展示最新系统信息卡片
+    end
+    
+    Note over FE: 用户离开页面时清除定时器
+
+%% ===== 时序图 4: Steam 商店修复 (P0-4) =====
+sequenceDiagram
+    actor User as 用户
+    participant FE as 前端 (SteamRepairPage)
+    participant API as @decky/api (call)
+    participant BE as 后端 (Plugin)
+    participant SR as SteamRepair
+    participant CE as CommandExecutor
+    participant OS as SteamOS
+
+    User->>FE: 点击"一键修复"按钮
+    FE->>FE: 弹出 ConfirmDialog
+    Note over FE: "此操作将清理 Steam 缓存，<br/>修复完成后需重启 Steam。确认？"
+    User->>FE: 确认修复
+    FE->>FE: 显示 ProgressBar (loading)
+    FE->>API: call("repair_steam_store")
+    API->>BE: repair_steam_store()
+    BE->>SR: repair()
+    
+    SR->>SR: logger.info("[SteamRepair] 开始修复 Steam 商店")
+    
+    SR->>CE: execute("pgrep -x steam")
+    CE->>OS: pgrep -x steam
+    OS-->>CE: PID 列表 / 空
+    
+    alt Steam 正在运行
+        SR-->>BE: {success: False, error_code: "STEAM_RUNNING"}
+        BE-->>FE: OperationResult(失败)
+        FE-->>User: "请先关闭 Steam 后再操作"
+    else Steam 未运行
+        SR->>CE: execute("rm -rf ~/.local/share/Steam/config/htmlcache/")
+        CE->>OS: rm -rf htmlcache
+        OS-->>CE: return_code=0
+        CE-->>SR: CommandResult(success=True)
+        
+        SR->>CE: execute("rm -rf ~/.local/share/Steam/appcache/")
+        CE->>OS: rm -rf appcache
+        OS-->>CE: return_code=0
+        CE-->>SR: CommandResult(success=True)
+        
+        SR->>SR: logger.info("[SteamRepair] 缓存清理完成")
+        SR-->>BE: {success: True, message: "Steam 缓存已清理，请重启 Steam"}
+        BE-->>API: OperationResult
+        API-->>FE: OperationResult
+        FE-->>User: "Steam 商店已修复，请重启 Steam"
+    end

@@ -1,0 +1,11 @@
+{
+  "name": "Steam Deck 工具箱",
+  "author": "Steam Deck Toolbox Contributors",
+  "flags": [],
+  "api_version": 2,
+  "publish": {
+    "tags": ["utility", "system"],
+    "description": "免费开源的 Steam Deck 增强工具集：一键修改密码、安装 Decky、查看系统信息、修复 Steam 商店。",
+    "images": []
+  }
+}

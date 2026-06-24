@@ -1,0 +1,184 @@
+%% Steam Deck 工具箱 - 类图
+%% 后端 Python 类设计 + 关系
+
+classDiagram
+    %% ===== 核心类 =====
+    
+    class Plugin {
+        -CommandExecutor cmd_executor
+        -PluginLogger logger
+        -PasswordManager password_mgr
+        -DeckyInstaller decky_installer
+        -SystemInfoCollector system_info
+        -SteamRepair steam_repair
+        +_main() async void
+        +_unload() async void
+        +_uninstall() async void
+        +get_system_info() async dict
+        +change_password(new_password: str) async dict
+        +check_decky_installed() async dict
+        +install_decky() async dict
+        +repair_steam_store() async dict
+    }
+    
+    %% ===== 核心引擎 =====
+    
+    class CommandExecutor {
+        -PluginLogger logger
+        -int DEFAULT_TIMEOUT
+        +execute(command: str, timeout: int = 30) async CommandResult
+        +execute_with_sudo(command: str, timeout: int = 30) async CommandResult
+        -_validate_command(command: str) bool
+        -_parse_output(stdout: str) str
+    }
+    
+    class CommandResult {
+        +bool success
+        +str stdout
+        +str stderr
+        +int return_code
+        +to_dict() dict
+    }
+    
+    class PluginLogger {
+        -decky_logger logger
+        +info(msg: str) void
+        +error(msg: str) void
+        +warning(msg: str) void
+        +debug(msg: str) void
+    }
+    
+    class ToolboxError {
+        +str code
+        +str message
+        +str detail
+        +to_dict() dict
+    }
+    
+    %% ===== 功能模块 =====
+    
+    class PasswordManager {
+        -CommandExecutor executor
+        -PluginLogger logger
+        -int MIN_PASSWORD_LENGTH
+        +change_password(new_password: str) async dict
+        -_validate_password(password: str) bool
+        -_execute_chpasswd(password: str) async CommandResult
+    }
+    
+    class DeckyInstaller {
+        -CommandExecutor executor
+        -PluginLogger logger
+        -str INSTALL_SCRIPT_URL
+        +check_installed() async dict
+        +install() async dict
+        -_run_install_script() async CommandResult
+        -_get_installed_version() async str
+    }
+    
+    class SystemInfoCollector {
+        -CommandExecutor executor
+        -PluginLogger logger
+        +collect() async dict
+        -_get_cpu_info() async dict
+        -_get_memory_info() async dict
+        -_get_storage_info() async dict
+        -_get_battery_info() async dict
+        -_get_os_info() async dict
+        -_parse_lscpu(output: str) dict
+        -_parse_free(output: str) dict
+        -_parse_df(output: str) dict
+    }
+    
+    class SteamRepair {
+        -CommandExecutor executor
+        -PluginLogger logger
+        -str HTMLCACHE_PATH
+        -str APPCACHE_PATH
+        +repair() async dict
+        -_check_steam_running() async bool
+        -_clear_htmlcache() async CommandResult
+        -_clear_appcache() async CommandResult
+    }
+    
+    %% ===== 关系 =====
+    
+    Plugin --> CommandExecutor : 持有/委托执行
+    Plugin --> PluginLogger : 持有
+    Plugin --> PasswordManager : 持有/委托
+    Plugin --> DeckyInstaller : 持有/委托
+    Plugin --> SystemInfoCollector : 持有/委托
+    Plugin --> SteamRepair : 持有/委托
+    
+    PasswordManager --> CommandExecutor : 使用
+    DeckyInstaller --> CommandExecutor : 使用
+    SystemInfoCollector --> CommandExecutor : 使用
+    SteamRepair --> CommandExecutor : 使用
+    
+    CommandExecutor --> CommandResult : 返回
+    CommandExecutor --> PluginLogger : 使用
+    
+    PasswordManager ..> ToolboxError : 抛出异常
+    DeckyInstaller ..> ToolboxError : 抛出异常
+    SystemInfoCollector ..> ToolboxError : 抛出异常
+    SteamRepair ..> ToolboxError : 抛出异常
+    
+    %% ===== 前端 TypeScript 类型 (参考) =====
+    
+    class SystemInfo {
+        +cpu: CpuInfo
+        +memory: MemoryInfo
+        +storage: StorageInfo
+        +battery: BatteryInfo
+        +os: OsInfo
+    }
+    
+    class CpuInfo {
+        +model: string
+        +core_count: number
+        +usage: number
+        +temperature: number
+    }
+    
+    class MemoryInfo {
+        +total: number
+        +used: number
+        +percentage: number
+    }
+    
+    class StorageInfo {
+        +total: number
+        +used: number
+        +percentage: number
+        +device: string
+    }
+    
+    class BatteryInfo {
+        +percentage: number
+        +status: string
+        +health: string
+    }
+    
+    class OsInfo {
+        +steamos_version: string
+        +kernel_version: string
+        +hostname: string
+    }
+    
+    class OperationResult {
+        +success: boolean
+        +message: string
+        +error_code?: string
+        +error_detail?: string
+    }
+    
+    class DeckyStatus {
+        +installed: boolean
+        +version?: string
+    }
+    
+    SystemInfo --> CpuInfo
+    SystemInfo --> MemoryInfo
+    SystemInfo --> StorageInfo
+    SystemInfo --> BatteryInfo
+    SystemInfo --> OsInfo
