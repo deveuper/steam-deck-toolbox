@@ -16,7 +16,7 @@ set -e
 # ==================== 常量定义 ====================
 
 # 插件 GitHub 仓库地址
-REPO_URL="https://github.com/your-repo/SteamdeckAPP"
+REPO_URL="https://github.com/deveuper/steam-deck-toolbox"
 # 最新版本下载地址
 DOWNLOAD_URL="${REPO_URL}/releases/latest/download/steam-deck-toolbox.zip"
 # Decky 插件目录
